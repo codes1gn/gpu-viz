@@ -45,7 +45,7 @@ STALL_METRICS: Dict[str, str] = {
     "smsp__warp_issue_stall_long_scoreboard_per_warp_active.avg.pct_of_peak_sustained_active": "stall_memory",
     "smsp__warp_issue_stall_math_throttle_per_warp_active.avg.pct_of_peak_sustained_active": "stall_math",
     "smsp__warp_issue_stall_not_selected_per_warp_active.avg.pct_of_peak_sustained_active": "stall_not_selected",
-    "smsp__warp_issue_stall_barrier_per_warp_active.avg.pct_of_peak_suspended_active": "stall_barrier",
+    "smsp__warp_issue_stall_barrier_per_warp_active.avg.pct_of_peak_sustained_active": "stall_barrier",
     "smsp__warp_issue_stall_membar_per_warp_active.avg.pct_of_peak_sustained_active": "stall_membar",
     "smsp__warp_issue_stall_short_scoreboard_per_warp_active.avg.pct_of_peak_sustained_active": "stall_short_sb",
     "smsp__warp_issue_stall_no_instruction_per_warp_active.avg.pct_of_peak_sustained_active": "stall_no_instr",
