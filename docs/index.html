@@ -1,210 +1,119 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>gpu-viz — GPU Kernel Visualizer</title>
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Consolas','Menlo',monospace;background:#0d1117;color:#e6edf3;line-height:1.6}
-a{color:#58a6ff;text-decoration:none}
-a:hover{text-decoration:underline}
-header{background:#161b22;border-bottom:1px solid #30363d;padding:40px 24px;text-align:center}
-header h1{font-size:2.4rem;color:#58a6ff;letter-spacing:.05em;margin-bottom:8px}
-header p{color:#8b949e;font-size:1.1rem;max-width:600px;margin:0 auto 20px}
-.badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.badge{background:#21262d;border:1px solid #30363d;border-radius:20px;padding:4px 14px;font-size:.8rem;color:#8b949e}
-.badge span{color:#e6edf3}
-.hero-cmd{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:16px 24px;display:inline-block;margin:20px auto;font-size:.9rem;color:#c9d1d9;max-width:700px;width:100%;text-align:left}
-.hero-cmd .comment{color:#484f58}
-main{max-width:900px;margin:0 auto;padding:40px 24px}
-h2{font-size:1.1rem;color:#8b949e;text-transform:uppercase;letter-spacing:.1em;margin:40px 0 16px;border-bottom:1px solid #21262d;padding-bottom:8px}
-/* Feature cards */
-.features{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
-.feature{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:20px}
-.feature .icon{font-size:1.8rem;margin-bottom:8px}
-.feature h3{font-size:.95rem;color:#e6edf3;margin-bottom:6px}
-.feature p{font-size:.82rem;color:#8b949e;line-height:1.5}
-/* Stats */
-.stats{display:flex;gap:32px;justify-content:center;flex-wrap:wrap;margin:32px 0}
-.stat{text-align:center}
-.stat .num{font-size:2.2rem;font-weight:700;color:#58a6ff}
-.stat .label{font-size:.8rem;color:#8b949e;text-transform:uppercase;letter-spacing:.08em}
-/* CLI table */
-table{width:100%;border-collapse:collapse;margin:16px 0}
-th,td{padding:10px 14px;border:1px solid #30363d;font-size:.85rem;text-align:left}
-th{background:#21262d;color:#8b949e;font-weight:600}
-td{color:#c9d1d9}
-td code{background:#0d1117;padding:2px 6px;border-radius:4px;font-size:.82rem}
-/* Code block */
-pre{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:16px;overflow-x:auto;font-size:.85rem;color:#c9d1d9;margin:12px 0}
-pre .comment{color:#484f58}
-pre .cmd{color:#56d364}
-/* Star feature */
-.star-feature{background:#161b22;border:1px solid #388bfd;border-radius:8px;padding:24px;margin:24px 0}
-.star-feature h3{color:#79c0ff;margin-bottom:12px;font-size:1rem}
-.hotspot-demo{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
-.src-demo{background:#0d1117;border-radius:6px;padding:12px;font-size:.8rem}
-.src-line-demo{display:flex;align-items:center;gap:8px;padding:2px 0}
-.heat{height:12px;border-radius:2px}
-.src-text{color:#c9d1d9}
-.asm-demo{background:#0d1117;border-radius:6px;padding:12px;font-size:.8rem}
-.asm-row{display:flex;align-items:center;gap:8px;padding:2px 0;border-left:3px solid;padding-left:6px;margin-bottom:3px}
-.asm-op{color:#79c0ff;width:90px}
-.asm-args{color:#c9d1d9;font-size:.75rem}
-.asm-pct{color:#8b949e;font-size:.75rem}
-footer{background:#161b22;border-top:1px solid #30363d;padding:24px;text-align:center;color:#484f58;font-size:.8rem;margin-top:60px}
-footer a{color:#58a6ff}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>gpu-viz — CUDA Kernel Performance Visualizer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --bg:#fff;--bg-alt:#f8fafc;--text:#0f172a;--text-2:#475569;--text-3:#94a3b8;--border:#e2e8f0;--code-bg:#0f172a;--code-text:#e2e8f0;--accent:#ea580c;--accent-light:#fff7ed;--accent-2:#c2410c;--radius:12px;--radius-sm:8px; }
+    body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}a{color:inherit;text-decoration:none}
+    nav{background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;padding:0 2rem;height:60px;display:flex;align-items:center;gap:2rem}
+    .nav-logo{font-weight:800;font-size:1rem;display:flex;align-items:center;gap:.5rem}.nav-logo span{color:var(--accent)}
+    .nav-links{display:flex;gap:1.5rem;margin-right:auto}.nav-links a{font-size:.875rem;color:var(--text-2);font-weight:500;transition:color .15s}.nav-links a:hover{color:var(--text)}
+    .nav-gh{background:var(--text);color:#fff;padding:.4rem .9rem;border-radius:20px;font-size:.8rem;font-weight:600}.nav-gh:hover{opacity:.8}
+    .hero{max-width:780px;margin:0 auto;padding:6rem 2rem 4rem;text-align:center}
+    .hero-badge{display:inline-flex;align-items:center;gap:.4rem;background:var(--accent-light);color:var(--accent);border:1px solid #fed7aa;border-radius:20px;padding:.3rem .8rem;font-size:.8rem;font-weight:600;margin-bottom:1.5rem}
+    .hero h1{font-size:clamp(2.2rem,5vw,3.2rem);font-weight:800;line-height:1.15;letter-spacing:-.02em;margin-bottom:1.25rem}
+    .hero h1 .grad{background:linear-gradient(135deg,var(--accent),#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .hero p{font-size:1.1rem;color:var(--text-2);max-width:560px;margin:0 auto 2rem}
+    .badge-row{display:flex;justify-content:center;flex-wrap:wrap;gap:.5rem;margin-bottom:2.5rem}.badge-row img{height:20px}
+    .ctas{display:flex;justify-content:center;gap:.75rem;flex-wrap:wrap}
+    .btn-primary{background:var(--accent);color:#fff;padding:.65rem 1.5rem;border-radius:var(--radius-sm);font-size:.9rem;font-weight:600;transition:background .15s,transform .1s}.btn-primary:hover{background:var(--accent-2);transform:translateY(-1px)}
+    .btn-secondary{background:var(--bg);color:var(--text);border:1.5px solid var(--border);padding:.65rem 1.5rem;border-radius:var(--radius-sm);font-size:.9rem;font-weight:600;transition:border-color .15s,transform .1s}.btn-secondary:hover{border-color:var(--text-2);transform:translateY(-1px)}
+    .terminal-wrap{max-width:820px;margin:0 auto 5rem;padding:0 2rem}
+    .terminal{background:var(--code-bg);border-radius:var(--radius);overflow:hidden;box-shadow:0 20px 60px rgba(15,23,42,.18)}
+    .t-bar{background:#1e293b;padding:.75rem 1rem;display:flex;align-items:center;gap:.5rem}
+    .t-dot{width:12px;height:12px;border-radius:50%}.t-r{background:#ff5f57}.t-y{background:#ffbd2e}.t-g{background:#28c940}
+    .t-title{margin-left:auto;margin-right:auto;font-size:.75rem;color:#64748b;font-family:'SF Mono','Fira Code',monospace}
+    .t-body{padding:1.5rem;font-family:'SF Mono','Fira Code',monospace;font-size:.82rem;line-height:1.9;color:var(--code-text);overflow-x:auto}
+    .tc{color:#93c5fd}.tg{color:#86efac}.to{color:#fcd34d}.tm{color:#94a3b8}.tp{color:#e2e8f0}.tr{color:#fca5a5}
+    .section{max-width:1100px;margin:0 auto;padding:0 2rem 5rem}
+    .section-tag{display:inline-block;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:.75rem}
+    .section-title{font-size:clamp(1.6rem,3vw,2.2rem);font-weight:800;letter-spacing:-.02em;margin-bottom:1rem}
+    .section-sub{font-size:1rem;color:var(--text-2);max-width:600px;margin-bottom:3rem}
+    .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:1.25rem}
+    .card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;transition:box-shadow .2s,transform .2s}.card:hover{box-shadow:0 8px 24px rgba(15,23,42,.08);transform:translateY(-2px)}
+    .card-icon{width:40px;height:40px;background:var(--accent-light);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:1.25rem;margin-bottom:1rem}
+    .card h3{font-size:1rem;font-weight:700;margin-bottom:.4rem}.card p{font-size:.875rem;color:var(--text-2);line-height:1.6}
+    .install-wrap{background:var(--bg-alt);border-radius:var(--radius);padding:2.5rem;max-width:680px;margin:0 auto 5rem;text-align:center}
+    .install-wrap h2{font-size:1.5rem;font-weight:800;margin-bottom:.5rem}.install-wrap p{color:var(--text-2);font-size:.9rem;margin-bottom:1.5rem}
+    .code-cmd{background:var(--code-bg);color:var(--code-text);font-family:'SF Mono','Fira Code',monospace;font-size:.875rem;border-radius:var(--radius-sm);padding:1rem 1.25rem;text-align:left;margin-bottom:.75rem}
+    .code-cmd .cm{color:var(--text-3)}.code-cmd .cv{color:#86efac}
+    footer{background:var(--bg-alt);border-top:1px solid var(--border);padding:2.5rem;text-align:center;font-size:.8rem;color:var(--text-3)}
+    footer a{color:var(--text-2);font-weight:500}footer a:hover{color:var(--text)}
+    .footer-links{display:flex;gap:1.5rem;justify-content:center;margin-bottom:.75rem}
+  </style>
 </head>
 <body>
-
-<header>
-  <h1>&#x1F4CA; gpu-viz</h1>
-  <p>GPU kernel visualizer powered by Nsight Compute profiling data.<br>Occupancy, bottlenecks, and source-to-assembly heat maps.</p>
-  <div class="badges">
-    <span class="badge">Python <span>3.8+</span></span>
-    <span class="badge">Zero deps</span>
-    <span class="badge">Offline HTML</span>
-    <span class="badge">Tests <span>8,400 ✓</span></span>
-    <span class="badge">CLI <span>gv</span></span>
+<nav>
+  <div class="nav-logo">&#x1F525; <span>gpu-viz</span></div>
+  <div class="nav-links"><a href="#features">Features</a><a href="#install">Install</a><a href="https://github.com/codes1gn/gpu-viz/blob/main/SKILL.md">Skill Docs</a></div>
+  <a class="nav-gh" href="https://github.com/codes1gn/gpu-viz">&#9733; GitHub</a>
+</nav>
+<section class="hero">
+  <div class="hero-badge">&#x1F525; CUDA Kernel Profiler</div>
+  <h1>See inside your<br><span class="grad">CUDA kernels.</span></h1>
+  <p>Load Nsight Compute profiles, visualize occupancy and bottlenecks, and click any hotspot to instantly see the corresponding assembly block.</p>
+  <div class="badge-row">
+    <img src="https://img.shields.io/badge/python-3.8%2B-ea580c?style=flat-square&logo=python&logoColor=white" alt="">
+    <img src="https://img.shields.io/badge/tests-8%2C400%20passing-16a34a?style=flat-square" alt="">
+    <img src="https://img.shields.io/badge/CUDA-sm_70%2B-76b900?style=flat-square" alt="">
+    <img src="https://img.shields.io/badge/license-MIT-6b7280?style=flat-square" alt="">
   </div>
-  <div class="hero-cmd">
-    <span class="comment"># collect ncu data</span><br>
-    ncu --csv ./your_cuda_app &gt; metrics.csv<br>
-    <span class="comment"># generate interactive report</span><br>
-    gv parse metrics.csv -o report.html<br>
-    <span class="comment"># open in browser</span><br>
-    open report.html
+  <div class="ctas">
+    <a class="btn-primary" href="https://github.com/codes1gn/gpu-viz">View on GitHub</a>
+    <a class="btn-secondary" href="#install">Quick Install &rarr;</a>
   </div>
-  <a href="https://github.com/codes1gn/gpu-viz" style="background:#238636;border:1px solid #2ea043;border-radius:6px;padding:8px 20px;color:#fff;font-size:.9rem">View on GitHub →</a>
-</header>
-
-<main>
-
-<div class="stats">
-  <div class="stat"><div class="num">5</div><div class="label">Dashboard Tabs</div></div>
-  <div class="stat"><div class="num">8,400</div><div class="label">Tests Passing</div></div>
-  <div class="stat"><div class="num">0</div><div class="label">Dependencies</div></div>
-  <div class="stat"><div class="num">1</div><div class="label">HTML Output</div></div>
-</div>
-
-<h2>Features</h2>
-<div class="features">
-  <div class="feature">
-    <div class="icon">&#x1F4C8;</div>
-    <h3>Occupancy Dashboard</h3>
-    <p>Achieved vs theoretical gauge, register/shared-mem limiters, warp efficiency.</p>
-  </div>
-  <div class="feature">
-    <div class="icon">&#x1F6A7;</div>
-    <h3>Bottleneck Analysis</h3>
-    <p>Compute-bound vs memory-bound classification, stall reason rankings, throughput bars.</p>
-  </div>
-  <div class="feature">
-    <div class="icon">&#x1F4BE;</div>
-    <h3>Memory Subsystem</h3>
-    <p>L1/L2/DRAM bandwidth utilization, hit rates, global load/store efficiency.</p>
-  </div>
-  <div class="feature">
-    <div class="icon">&#x1F525;</div>
-    <h3>Code Hotspots ★</h3>
-    <p>Source lines colored by cycle cost. Click to see SASS assembly float up.</p>
-  </div>
-</div>
-
-<h2>★ Star Feature: Assembly on Click</h2>
-<div class="star-feature">
-  <h3>&#x1F527; Source-to-Assembly Heat Map</h3>
-  <p style="color:#8b949e;font-size:.85rem">Click any hot source line → SASS assembly panel slides in with per-instruction cycle cost</p>
-  <div class="hotspot-demo">
-    <div class="src-demo">
-      <div style="color:#484f58;font-size:.75rem;margin-bottom:6px">kernel.cu</div>
-      <div class="src-line-demo">
-        <span style="color:#484f58;width:30px">43</span>
-        <div class="heat" style="width:8px;background:#00c853"></div>
-        <span style="color:#8b949e;width:36px">3.1%</span>
-        <span class="src-text" style="color:#8b949e">for (int k=0; k&lt;K; k++)</span>
-      </div>
-      <div class="src-line-demo" style="background:#1c2128;border-left:3px solid #58a6ff;padding-left:4px">
-        <span style="color:#484f58;width:30px">44</span>
-        <div class="heat" style="width:36px;background:#f85149"></div>
-        <span style="color:#ffd600;width:36px">72%</span>
-        <span class="src-text" style="color:#ffa14a">sum += A[row*K+k] * B[k*N+col];</span>
-      </div>
-      <div class="src-line-demo">
-        <span style="color:#484f58;width:30px">47</span>
-        <div class="heat" style="width:22px;background:#ffd600"></div>
-        <span style="color:#8b949e;width:36px">22%</span>
-        <span class="src-text">C[row*N+col] = sum;</span>
-      </div>
-    </div>
-    <div class="asm-demo">
-      <div style="color:#58a6ff;font-size:.75rem;margin-bottom:8px">&#x1F527; kernel.cu:44 — 72% of cycles</div>
-      <div style="color:#8b949e;font-size:.75rem;margin-bottom:8px;font-style:italic">sum += A[row*K+k] * B[k*N+col];</div>
-      <div class="asm-row" style="border-left-color:#f85149">
-        <div class="asm-op">LDG.E.128</div>
-        <div class="asm-args">R4, [R10]</div>
-        <div class="asm-pct">47.5%</div>
-      </div>
-      <div class="asm-row" style="border-left-color:#ffa14a">
-        <div class="asm-op">LDG.E.128</div>
-        <div class="asm-args">R8, [R12]</div>
-        <div class="asm-pct">45.2%</div>
-      </div>
-      <div class="asm-row" style="border-left-color:#00c853">
-        <div class="asm-op">FFMA</div>
-        <div class="asm-args">R6, R4, R8, R6</div>
-        <div class="asm-pct">7.2%</div>
-      </div>
+</section>
+<div class="terminal-wrap">
+  <div class="terminal">
+    <div class="t-bar"><div class="t-dot t-r"></div><div class="t-dot t-y"></div><div class="t-dot t-g"></div><span class="t-title">gv analyze kernel.ncu-rep</span></div>
+    <div class="t-body">
+<span class="tc">$</span> <span class="tp">gv analyze matmul.ncu-rep --open</span><br>
+<span class="tm">&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;</span>
+<span class="tg">Kernel</span>  volta_sgemm_128x64_tn<br>
+<span class="tg">Grid</span>    (512,128,1)  <span class="tg">Block</span>  (128,1,1)<br>
+<span class="tg">Occupancy</span>   73.2%  <span class="tr">[WARNING: 4 warp limiters]</span><br>
+<span class="tg">Memory BW</span>   86.3%  <span class="to">[BOTTLENECK]</span><br>
+<span class="tg">Top Hotspot:</span>  <span class="to">LDG.E.128</span>  line 47 matmul_kernel.cu<br>
+<span class="tm">&#x2500; click in report to jump to assembly block &#x2500;</span><br>
+<span class="tg">Report</span>  <span class="tc">file:///tmp/gv_a3f2.html</span>  <span class="tm">(opened in browser)</span>
     </div>
   </div>
 </div>
-
-<h2>CLI Commands</h2>
-<table>
-  <tr><th>Command</th><th>Description</th></tr>
-  <tr><td><code>gv parse metrics.csv -o report.html</code></td><td>Generate HTML report</td></tr>
-  <tr><td><code>gv parse metrics.csv -s source.csv -o report.html</code></td><td>With source-level profiling</td></tr>
-  <tr><td><code>gv info metrics.csv</code></td><td>Quick terminal stats</td></tr>
-  <tr><td><code>gv export metrics.csv -o data.json</code></td><td>Export to JSON</td></tr>
-</table>
-
-<h2>How to Collect ncu Data</h2>
-<pre>
-<span class="comment"># Standard metrics (Overview / Occupancy / Memory / Bottlenecks tabs)</span>
-<span class="cmd">ncu --csv ./your_app &gt; metrics.csv</span>
-
-<span class="comment"># Source-level profiling (Code Hotspots tab + assembly click)</span>
-<span class="comment"># Requires: nvcc -lineinfo -O3 -o your_app your_app.cu</span>
-<span class="cmd">ncu --section SourceCounters --csv ./your_app &gt; source.csv</span>
-
-<span class="comment"># Re-export from saved .ncu-rep file</span>
-<span class="cmd">ncu --csv --import report.ncu-rep &gt; metrics.csv</span>
-</pre>
-
-<h2>Installation</h2>
-<pre>
-git clone https://github.com/codes1gn/gpu-viz
-cd gpu-viz
-pip install -e .
-<span class="comment"># that's it — zero dependencies</span>
-</pre>
-
-<h2>Agent Integration</h2>
-<pre>
-<span class="comment"># Install SKILL.md for Cursor / GitHub Copilot agents</span>
-cp SKILL.md ~/.cursor/skills/gpu-viz/SKILL.md
-cp SKILL.md ~/.copilot/skills/gpu-viz/SKILL.md
-</pre>
-
-</main>
-
+<div class="section" id="features">
+  <div class="section-tag">Features</div>
+  <h2 class="section-title">From raw profile data to actionable insight</h2>
+  <p class="section-sub">gpu-viz reads .ncu-rep files and generates interactive HTML dashboards — no NVIDIA account needed.</p>
+  <div class="cards">
+    <div class="card"><div class="card-icon">&#x1F4C8;</div><h3>Occupancy Dashboard</h3><p>Visualize theoretical vs achieved occupancy, warp limiters (registers, shared mem, block size), and SM utilization across all kernels in one view.</p></div>
+    <div class="card"><div class="card-icon">&#x1F50D;</div><h3>Bottleneck Analysis</h3><p>Memory bandwidth, compute utilization, and stall breakdown rendered as interactive bar charts. Spot L2/HBM pressure instantly.</p></div>
+    <div class="card"><div class="card-icon">&#x1F5B1;&#xFE0F;</div><h3>Source-to-Assembly Hotmap</h3><p>Click any high-cost line in the source heatmap and the corresponding SASS assembly block floats up instantly. No tab switching.</p></div>
+    <div class="card"><div class="card-icon">&#x1F3AF;</div><h3>Multi-Kernel Compare</h3><p>Load multiple .ncu-rep files and overlay kernel metrics side by side. Ideal for before/after optimization comparisons.</p></div>
+    <div class="card"><div class="card-icon">&#x1F4CB;</div><h3>Roofline Model</h3><p>Auto-detects GPU peak FLOPS and memory bandwidth, plots your kernels on the roofline to show if you are compute or memory bound.</p></div>
+    <div class="card"><div class="card-icon">&#x1F916;</div><h3>AI-Aware Skill</h3><p>Bundled SKILL.md tells Copilot and Cursor how to call <code>gv</code>, interpret output, and propose kernel-specific optimizations automatically.</p></div>
+  </div>
+</div>
+<div class="install-wrap" id="install">
+  <h2>Start profiling in seconds</h2>
+  <p>Requires Python 3.8+ and Nsight Compute 2023+. Works on Linux and Windows.</p>
+  <div class="code-cmd"><span class="cm">$</span> <span class="cv">git clone https://github.com/codes1gn/gpu-viz</span></div>
+  <div class="code-cmd"><span class="cm">$</span> <span class="cv">cd gpu-viz &amp;&amp; pip install -e .</span></div>
+  <div class="code-cmd"><span class="cm">$</span> <span class="cv">gv analyze your_kernel.ncu-rep --open</span></div>
+  <div style="margin-top:1.5rem;display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap">
+    <a class="btn-primary" href="https://github.com/codes1gn/gpu-viz">View on GitHub</a>
+    <a class="btn-secondary" href="https://github.com/codes1gn/gpu-viz/blob/main/SKILL.md">Skill Docs</a>
+  </div>
+</div>
 <footer>
-  gpu-viz — MIT License &nbsp;|&nbsp;
-  <a href="https://github.com/codes1gn/gpu-viz">GitHub</a> &nbsp;|&nbsp;
-  Made with &#x1F4CA; for GPU engineers
+  <div class="footer-links">
+    <a href="https://github.com/codes1gn/gpu-viz">GitHub</a>
+    <a href="https://github.com/codes1gn/gpu-viz/blob/main/README.md">README</a>
+    <a href="https://github.com/codes1gn/gpu-viz/blob/main/LICENSE">MIT License</a>
+  </div>
+  <p>Built for CUDA developers &middot; Made by <a href="https://github.com/codes1gn">codes1gn</a></p>
 </footer>
-
 </body>
 </html>
