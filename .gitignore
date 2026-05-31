@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.html
+!docs/index.html
+*.json
+!tests/fixtures/sample_input.json
+.env
+.venv/
+*.ncu-rep

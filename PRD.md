@@ -1,0 +1,209 @@
+# PRD: gpu-viz — GPU Kernel Visualizer
+
+**Version:** 1.0  
+**Date:** 2025-06  
+**CLI:** `gv`  
+**Repo:** `codes1gn/gpu-viz`
+
+---
+
+## 1. Problem Statement
+
+GPU performance engineers using NVIDIA Nsight Compute (`ncu`) obtain detailed profiling
+data, but the raw CSV/JSON output is dense, tabular, and hard to reason about. Key
+challenges:
+
+- **Occupancy gaps** are buried in numeric columns without visual context
+- **Bottlenecks** require manual correlation across dozens of metrics
+- **Source-level cost** exists in ncu output but is rarely surfaced to engineers
+- **Assembly attribution** (which SASS instructions consume the most cycles) requires
+  expert knowledge to extract from ncu's text output
+
+Engineers need a visual, interactive tool that reads standard `ncu` exports and renders
+dashboards that surface actionable insights immediately.
+
+---
+
+## 2. Goals
+
+| # | Goal |
+|---|------|
+| G1 | Parse standard `ncu --csv` exports without additional tooling |
+| G2 | Visualize occupancy metrics (theoretical vs achieved, limiters) |
+| G3 | Visualize compute and memory bottlenecks with roofline context |
+| G4 | Map per-source-line time cost using heat coloring |
+| G5 | Show SASS/PTX assembly for any source line on hover/click |
+| G6 | Generate a fully offline, standalone HTML report |
+| G7 | Provide a CLI that integrates naturally into ncu workflows |
+| G8 | Provide a SKILL.md for Cursor and GitHub Copilot agents |
+
+---
+
+## 3. Non-Goals
+
+- Live profiling (we read pre-collected data files, no GPU connection required)
+- Supporting AMD ROCm profiling formats (future work)
+- Web server / persistent backend (output is a static HTML file)
+- Replacing Nsight Systems GUI (we target kernel-level micro-analysis)
+
+---
+
+## 4. User Stories
+
+**US-1 (Occupancy):** As a CUDA engineer, I want to see a single panel showing achieved
+occupancy vs theoretical max, with a bar indicating which resource (registers, shared
+memory, block size) is the limiting factor.
+
+**US-2 (Bottleneck):** As an optimization engineer, I want to identify whether my kernel
+is compute-bound or memory-bound at a glance, and see a ranked list of stall reasons.
+
+**US-3 (Code Hotspot):** As a developer, I want to view my CUDA source file with each
+line colored by the fraction of cycles it consumes — red for hot, green for cold.
+
+**US-4 (Assembly Hover/Click):** As a low-level engineer, I want to hover over a hot
+source line and see the SASS assembly instructions for that line float up in a panel,
+each instruction annotated with its cycle cost.
+
+**US-5 (Multi-kernel):** I want to compare multiple kernels in one report via a dropdown
+or tab.
+
+---
+
+## 5. Feature Specifications
+
+### 5.1 Occupancy Dashboard
+- Achieved occupancy gauge (0–100% of theoretical max)
+- Theoretical occupancy (% of max warps per SM)
+- Occupancy limiters: register pressure, shared memory, block size, max warps
+- Warp efficiency (active warps / max warps)
+- Visual: horizontal bar chart + numeric readout
+
+### 5.2 Bottleneck Analysis
+- Roofline classification: compute-bound vs memory-bound vs latency-bound
+- Compute throughput: FP16/FP32/FP64/INT8 (% of peak)
+- Memory bandwidth: L1 / L2 / DRAM (% of peak)
+- Stall reasons ranked: memory dependency, math throttle, not selected, barrier, etc.
+- Visual: stacked bar chart + pie chart for stalls
+
+### 5.3 Memory Subsystem Panel
+- L1 hit rate, L2 hit rate
+- L1/L2/DRAM throughput bars with peak annotations
+- Memory request size distribution
+- Global load/store efficiency
+
+### 5.4 Code Hotspot View (★ Star Feature)
+- Source file listed line-by-line
+- Each line has:
+  - **Heat bar**: width and color (green→yellow→red) = fraction of total cycles
+  - **Percentage label** (e.g., `23.4%`)
+  - **Source code** (monospace, syntax highlighting via simple CSS)
+- Hover → tooltip showing top-3 SASS instructions for that line
+- Click → persistent assembly panel opens on the right
+
+### 5.5 Assembly Panel
+- Triggered by clicking a source line
+- Shows SASS opcodes for that line
+- Each instruction row: `offset | opcode | operands | cycles% | heat bar`
+- Click elsewhere → panel closes
+
+### 5.6 Multi-Kernel Support
+- Dropdown to switch between kernels in the same report
+- All panels update when kernel changes
+
+### 5.7 Input Formats
+| Format | How to generate |
+|--------|----------------|
+| `ncu --csv` stdout | `ncu --csv ./my_app > metrics.csv` |
+| `ncu --csv --import report.ncu-rep` | re-export from saved report |
+| `gv` JSON format | `gv export metrics.csv -o data.json` |
+| Source CSV | `ncu --section SourceCounters --csv ./app > source.csv` |
+
+---
+
+## 6. Technology Stack
+
+| Layer | Choice | Rationale |
+|-------|--------|-----------|
+| CLI | Python stdlib `argparse` | No deps, universal |
+| Parser | Python stdlib `csv`, `json` | Handles ncu CSV format |
+| Report | Standalone HTML + vanilla JS + SVG | Zero network dep, open in any browser |
+| Charts | Hand-crafted SVG (generated by Python) | No CDN, no external JS |
+| Interactive | Vanilla JS (ES6) inline | Zero framework dep |
+| Code viewer | `<pre>` + CSS heat colors | Lightweight, syntax agnostic |
+| Assembly panel | Floating `<div>` with CSS transition | Native browser capabilities |
+
+---
+
+## 7. Platform Support
+
+| Platform | Support |
+|----------|---------|
+| Windows | ✓ (primary development) |
+| Linux / macOS | ✓ (Python stdlib only) |
+| Cursor IDE (via SKILL.md) | ✓ |
+| GitHub Copilot (via SKILL.md) | ✓ |
+
+---
+
+## 8. Data Model
+
+```
+NcuReport
+├── source_file:  str (original ncu CSV path)
+├── generated_at: str (ISO timestamp)
+└── kernels: list[KernelReport]
+    ├── name: str
+    ├── id: int
+    ├── duration_ns: float
+    ├── grid: tuple[int,int,int]
+    ├── block: tuple[int,int,int]
+    ├── metrics: dict[str, float]   # metric_name → value
+    └── source_lines: list[SourceLine]
+        ├── file: str
+        ├── line: int
+        ├── code: str
+        ├── cycles: int
+        ├── pct: float
+        └── assembly: list[AsmInstr]
+            ├── offset: str
+            ├── opcode: str
+            ├── operands: str
+            ├── cycles: int
+            └── pct: float
+```
+
+---
+
+## 9. Success Criteria
+
+| Criterion | Target |
+|-----------|--------|
+| Parses standard ncu CSV | ✓ no errors on fixture data |
+| Generates valid HTML | ✓ opens in Chrome/Firefox |
+| Occupancy panel renders | ✓ gauge + limiters visible |
+| Bottleneck panel renders | ✓ compute/memory breakdown visible |
+| Code hotspot renders | ✓ lines colored by heat |
+| Assembly panel opens on click | ✓ floats up with transition |
+| Test harness passes | 8,400/8,400 checks |
+| CLI `gv parse` → HTML in < 2s | ✓ on 10K row CSV |
+
+---
+
+## 10. CLI Interface
+
+```bash
+# Parse ncu CSV and generate HTML report
+gv parse metrics.csv -o report.html
+
+# Parse with source-level profiling CSV
+gv parse metrics.csv --source source.csv -o report.html
+
+# Quick stats summary
+gv info metrics.csv
+
+# Export structured JSON (for downstream tooling)
+gv export metrics.csv -o data.json
+
+# Show version
+gv --version
+```

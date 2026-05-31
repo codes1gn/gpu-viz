@@ -1,0 +1,7 @@
+"Kernel Name","Source File","Line","Function","Source","Assembly","Metric Name","Metric Unit","Metric Value"
+"matmul_kernel(float*, float*, float*, int)","kernel.cu","45","matmul_kernel","  for (int k = 0; k < K; k++) {","","smsp__sass_thread_inst_executed_pred_on.sum","","12"
+"matmul_kernel(float*, float*, float*, int)","kernel.cu","46","matmul_kernel","    sum += A[row*K+k] * B[k*N+col];","LDG.E.128 R4, [R10];","smsp__sass_thread_inst_executed_pred_on.sum","","145"
+"matmul_kernel(float*, float*, float*, int)","kernel.cu","46","matmul_kernel","    sum += A[row*K+k] * B[k*N+col];","LDG.E.128 R8, [R12];","smsp__sass_thread_inst_executed_pred_on.sum","","138"
+"matmul_kernel(float*, float*, float*, int)","kernel.cu","46","matmul_kernel","    sum += A[row*K+k] * B[k*N+col];","FFMA R6, R4, R8, R6;","smsp__sass_thread_inst_executed_pred_on.sum","","22"
+"matmul_kernel(float*, float*, float*, int)","kernel.cu","47","matmul_kernel","  }","ISETP.GE.AND P0, PT, R2, c[0x0][0x18c], PT;","smsp__sass_thread_inst_executed_pred_on.sum","","8"
+"matmul_kernel(float*, float*, float*, int)","kernel.cu","49","matmul_kernel","  C[row*N+col] = sum;","STG.E.128 [R14], R6;","smsp__sass_thread_inst_executed_pred_on.sum","","92"

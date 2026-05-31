@@ -1,0 +1,47 @@
+{
+  "source_file": "tests/fixtures/sample_metrics.csv",
+  "generated_at": "2025-06-01T00:00:00",
+  "kernels": [
+    {
+      "name": "matmul_kernel(float*, float*, float*, int)",
+      "id": 0,
+      "duration_ns": 1200000.0,
+      "grid": [16, 16, 1],
+      "block": [16, 16, 1],
+      "metrics": {
+        "sm__throughput.avg.pct_of_peak_sustained_elapsed": 73.42,
+        "gpu__compute_memory_throughput.avg.pct_of_peak_sustained_elapsed": 45.67,
+        "sm__warps_active.avg.pct_of_peak_sustained_active": 62.5,
+        "launch__registers_per_thread": 40.0,
+        "launch__shared_mem_per_block_static": 16384.0,
+        "l1tex__t_sector_hit_rate.pct": 78.5,
+        "lts__t_sector_hit_rate.pct": 85.2,
+        "smsp__warp_issue_stall_long_scoreboard_per_warp_active.avg.pct_of_peak_sustained_active": 28.3
+      },
+      "source_lines": [
+        {
+          "file": "kernel.cu",
+          "line": 46,
+          "code": "    sum += A[row*K+k] * B[k*N+col];",
+          "cycles": 305,
+          "pct": 72.4,
+          "assembly": [
+            {"offset": "0x0200", "opcode": "LDG.E.128", "operands": "R4, [R10]", "cycles": 145, "pct": 47.5},
+            {"offset": "0x0208", "opcode": "LDG.E.128", "operands": "R8, [R12]", "cycles": 138, "pct": 45.2},
+            {"offset": "0x0210", "opcode": "FFMA", "operands": "R6, R4, R8, R6", "cycles": 22, "pct": 7.2}
+          ]
+        },
+        {
+          "file": "kernel.cu",
+          "line": 49,
+          "code": "  C[row*N+col] = sum;",
+          "cycles": 92,
+          "pct": 21.8,
+          "assembly": [
+            {"offset": "0x0280", "opcode": "STG.E.128", "operands": "[R14], R6", "cycles": 92, "pct": 100.0}
+          ]
+        }
+      ]
+    }
+  ]
+}
